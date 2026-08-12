@@ -1,28 +1,61 @@
-Cypress.Commands.add('token', (email, senha) => {
-    cy.request({
-        method: 'POST',
-        url: 'login',
-        body: {
-            "email": email,
-            "password": senha 
-        }
-    }).then((response) => {
-        expect(response.status).to.equal(200)
-        return response.body.authorization
-    })
- })
+// cypress/support/commands.js
 
- Cypress.Commands.add('cadastrarProduto' , (token, produto, preco, descricao, quantidade) =>{
-    cy.request({
-        method: 'POST', 
-        url: 'produtos',
-        headers: {authorization: token}, 
+import { faker } from '@faker-js/faker';
+
+Cypress.Commands.add('cadastrarUsuario', (nome, email, password, administrador) => {
+    return cy.request({
+        method: 'POST',
+        url: '/usuarios',
         body: {
-            "nome": produto,
-            "preco": preco,
-            "descricao": descricao,
-            "quantidade": quantidade
-          }, 
-          failOnStatusCode: false
-    })
- })
+            nome,
+            email,
+            password,
+            administrador
+        },
+        failOnStatusCode: false
+    });
+});
+
+Cypress.Commands.add('token', () => {
+
+    const nome = faker.person.fullName();
+    const email = faker.internet.email();
+    const password = faker.internet.password();
+
+    return cy.cadastrarUsuario(nome, email, password, "true")
+        .then(() => {
+
+            return cy.request({
+                method: 'POST',
+                url: '/login',
+                body: {
+                    email,
+                    password
+                }
+            });
+
+        }).then((response) => {
+
+            expect(response.status).to.equal(200);
+            return response.body.authorization;
+
+        });
+
+});
+
+Cypress.Commands.add('cadastrarProduto', (token, nome, preco, descricao, quantidade) => {
+    return cy.request({
+        method: 'POST',
+        url: '/produtos',
+        headers: {
+            authorization: token
+        },
+        body: {
+            nome,
+            preco,
+            descricao,
+            quantidade
+        },
+        failOnStatusCode: false
+    });
+});
